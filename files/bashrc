@@ -9,6 +9,10 @@ export HISTCONTROL="ignorespace"
 export CLICOLOR="1"
 export LSCOLORS="gxBxhxDxfxhxhxhxhxcxcx"
 export COLORTERM="truecolor"
+if [[ -n "$STY" ]]; then
+    # GNU screen <5 misparses truecolor escapes, breaking Claude Code colors
+    unset COLORTERM
+fi
 
 # Set bash prompt
 blue='\[\e[1;34m\]'
