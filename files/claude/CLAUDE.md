@@ -46,6 +46,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - Tests should avoid modifying files or making network calls.
 - Use ASCII diagrams when explaining architecture, code flow, or multi-step processes.  Always include diagrams in proposed plans.
 - Prefer self-documenting code over excessive comments.
+- When reporting how often a library or function is used, count actual call sites, not importing files.  Import counts are only a fair proxy for single-purpose packages.  Include every exported entry point (e.g. `Copy` and `CopyWithOption`), exclude generated code, and say whether tests are counted.
 
 ### Tools
 - Do not use sed to edit files.  Do not use output redirection (>, >>) to write files except to /tmp or the session scratchpad.
@@ -108,7 +109,8 @@ Applies to both work machines:
 - **Git email**: albertyw@uber.com
 - **Internal git hosts**: code.uber.internal, config.uber.internal
 - Gazelle for Go build file generation
-- Use the SourceGraph MCP for searching for code instead of `grep`
+- Use the SourceGraph MCP for searching for code instead of `grep`, except when you need exact counts in a locally checked-out repo such as go-code: use `git grep` there.  `sg_search` shows at most ~30 results while reporting that as the total, so treat its counts as lower bounds.  Always use the full repo name in `repo:` filters (`code.uber.internal/uber-code/go-code`, not `uber-code/go-code`), or it can return false zeros.
+- In Uber Go repos, `code.uber.internal/...` imports belong in the same non-stdlib import group as third-party imports, sorted alphabetically with them.  A separate internal block fails `arh lint` (GOIMPORTS0).
 - When running `coverage` in the go-code repository, set the environment variable `NOHTML`
 - Prefer GitHub pull requests for most code changes.  Use Phabricator diffs for trivial changes.
 - Always follow instructions in /uber-dev:pr-create and /uber-dev:pr-update when creating and updating GitHub pull requests, or from /uber-dev:diff-create and /uber-dev:diff-update when creating and updating Phabricator diffs.  Never use `gh` or raw `git push` commands.
