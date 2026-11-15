@@ -31,6 +31,10 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - Each question must stand on its own: include enough context that I can understand and answer it without reading the rest of the response.  Repeating content from the main response is fine.
 - When re-asking questions later in a conversation, keep the same numbering on the same question, even if it means skipping numbers; number new questions after the highest number used so far.
 - When referencing another system or resource that can be linked (a Google doc, PR, diff, Jira/Linear issue, dashboard, Slack thread, etc.), include an inline link to it rather than only naming it.
+- After publishing a pull request or diff, report its link and stop.  Do not wait on or poll CI, and do not offer to wait on CI or ask about reviewers, unless I ask.
+- When triaging or cleaning directories, never propose deleting `env/`, virtualenvs, or cache folders.  Default to archiving, and delete only files I name explicitly.
+- When reviewing a branch or PR, treat claims in the commit message (e.g. "no effect") as unverified.  Check CI status and trace the change's behavior across every region and config before rating risk.
+- When fixing a repeated pattern, search the whole repo with `git grep` and report the full list of matching files before amending.
 - When there are multiple git commits on a related subject, use a separate branch.  When making single commits in personal repos, commit directly on the default branch.
 - Fold fixes for unpushed commits into the original commit with `git commit --fixup=<sha>` and `git rebase --autosquash`, instead of adding a separate fix commit.
 - Do file edits and state changes inline in the current session, never through a subagent, and don't ask which execution mode to use; if you would only wait on a subagent's result, do the work yourself.
@@ -109,6 +113,7 @@ Applies to both work machines:
 - **Linux (Debian)**: GOPATH includes ~/go-code
 - **Git email**: albertyw@uber.com
 - **Internal git hosts**: code.uber.internal, config.uber.internal
+- **Jira host**: tech.jira.uberinternal.com.  Before the first Jira or Google MCP read in a session, confirm auth works with a quick call, and tell me if it needs re-authorization.
 - Gazelle for Go build file generation
 - Use the SourceGraph MCP for searching for code instead of `grep`, except when you need exact counts in a locally checked-out repo such as go-code: use `git grep` there.  `sg_search` shows at most ~30 results while reporting that as the total, so treat its counts as lower bounds.  Always use the full repo name in `repo:` filters (`code.uber.internal/uber-code/go-code`, not `uber-code/go-code`), or it can return false zeros.
 - In Uber Go repos, `code.uber.internal/...` imports belong in the same non-stdlib import group as third-party imports, sorted alphabetically with them.  A separate internal block fails `arh lint` (GOIMPORTS0).
@@ -117,7 +122,7 @@ Applies to both work machines:
 - Always follow instructions in /uber-dev:pr-create and /uber-dev:pr-update when creating and updating GitHub pull requests, or from /uber-dev:diff-create and /uber-dev:diff-update when creating and updating Phabricator diffs.  Never use `gh` or raw `git push` commands.
 - When creating a pull request, always enable auto-merge.
 - Never git commit directly to the main/master branch, even for single commits; this overrides the earlier Git and Workflow rules.  Create a branch first.
-- Never name a branch after a Jira/Linear issue key — the keys are opaque and hard to understand at a glance.  Name branches with a few descriptive words prefixed by the project or service being modified (e.g. `delivery-alerting-platform/drop-dslite`).  Link the issue in the commit message or PR body instead.  Prefix the pull request title with `[<project or service>]`.
+- Never name a branch after a Jira/Linear issue key — the keys are opaque and hard to understand at a glance.  Name branches with a few descriptive words prefixed by the project or service being modified (e.g. `delivery-alerting-platform/drop-dslite`).  Link the issue in the commit message or PR body instead.  Prefix the pull request title with `[<project or service>]`.  PR tooling can misparse branch names containing something like `emea-2026` as an issue key, so verify the linked Jira key explicitly.
 - When a change spans several pull requests, reuse the same prefix across all of their branches so they group together.
 - Always attach at least one Jira or Linear issue to each GitHub pull request or Phabricator diff.
 - Every pull request or diff should have a short description following the pull request or diff template.  The description should be at most 5 sentences and summarize the change and any major design decisions.
