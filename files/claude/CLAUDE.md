@@ -16,7 +16,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - Do not run `git push` nor any commands that will trigger `git push` without first allowing me to review.  I may give general authorization to trigger `git push` for bounded work.
 - When finished making a requested change on a version-controlled file, git commit it once it passes the checks and review below.  Commit only the changes you made; if a file already had my uncommitted changes, ask first.
 - Never use `git -C` (working directory) or `git -c` (config override) flags — the shell is already in the correct directory and config is already set
-- Commit messages should be a single concise line.  They should explain the meaning of the commit rather than the mechanics.  No multi-line body unless explicitly requested.
+- Commit messages should be a single concise line.  They should explain the meaning of the commit rather than the mechanics.  No multi-line body unless explicitly requested, except at Uber, where pull requests expect multi-line messages.  Commit single-line messages with `git commit -m`.  For multi-line messages, write the message to `commit_msg.txt` in the current directory, show it to me, then run `git commit -F commit_msg.txt` (no heredocs, env vars, or `/tmp`), and delete the file afterward so it is never committed.
 - Never add a Claude session marker to commit messages or pull request bodies: no `Claude-Session:` trailer, no "Generated with Claude Code" line, no co-authored-by Claude.
 - All tests, lints, and type checks must pass before committing.
 - Do a short code review for correctness, simplicity, and security before committing.
