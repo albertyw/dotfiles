@@ -22,6 +22,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - Do a short code review for correctness, simplicity, and security before committing.
 - Do not publish passwords, API keys, and tokens to git or to package managers.
 - Never perform release steps unless explicitly asked: no version bumps, no release commits, no `git tag`.  Changelog edits are fine when requested; the release itself is always mine to run.
+- Do not use git worktrees unless I explicitly ask for them: no `git worktree`, no `EnterWorktree`, and no worktree isolation for subagents, even when a skill such as superpowers:using-git-worktrees suggests it.  Work in the current checkout instead.
 
 ### Workflow
 - These instructions override plugin skills such as superpowers.  When a skill's steps conflict with this file, follow this file and keep the rest of the skill — for example, save specs and plans under `claude/` (not `docs/`) without committing them, and execute plans inline.
