@@ -47,10 +47,6 @@ move tmux.conf
 move vim
 move vimrc
 move zshrc
-if [[ $(hostname) == *"uber"* ]] || [ -n "${UBER_OWNER:-}" ] ; then
-    move gitconfig_uber gitconfig_local
-    move bashrc_uber bashrc_local
-fi
 
 if [ "$linked" == true ] && [ -t 0 ] ; then
     exec bash

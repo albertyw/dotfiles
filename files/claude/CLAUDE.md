@@ -16,7 +16,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - Do not run `git push` nor any commands that will trigger `git push` without first allowing me to review.  I may give general authorization to trigger `git push` for bounded work.
 - When finished making a requested change on a version-controlled file, git commit it once it passes the checks and review below.  Commit only the changes you made; if a file already had my uncommitted changes, ask first.
 - Never use `git -C` (working directory) or `git -c` (config override) flags — the shell is already in the correct directory and config is already set
-- Commit messages should be a single concise line.  They should explain the meaning of the commit rather than the mechanics.  No multi-line body unless explicitly requested, except at Uber, where pull requests expect multi-line messages.  Commit single-line messages with `git commit -m`.  For multi-line messages, write the message to `commit_msg.txt` in the current directory, show it to me, then run `git commit -F commit_msg.txt` (no heredocs, env vars, or `/tmp`), and delete the file afterward so it is never committed.
+- Commit messages should be a single concise line.  They should explain the meaning of the commit rather than the mechanics.  No multi-line body unless explicitly requested.  Commit single-line messages with `git commit -m`.  For multi-line messages, write the message to `commit_msg.txt` in the current directory, show it to me, then run `git commit -F commit_msg.txt` (no heredocs, env vars, or `/tmp`), and delete the file afterward so it is never committed.
 - Never add a Claude session marker to commit messages or pull request bodies: no `Claude-Session:` trailer, no "Generated with Claude Code" line, no co-authored-by Claude.
 - All tests, lints, and type checks must pass before committing.
 - Do a short code review for correctness, simplicity, and security before committing.
@@ -56,7 +56,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 
 ### Tools
 - Do not use sed to edit files.  Do not use output redirection (>, >>) to write files except to /tmp or the session scratchpad.
-- Do not ssh to remote servers to execute write operations — editing files, restarting or recreating services, deploying, changing config — unless I confirm first.  Read-only inspection over ssh (logs, status, config contents) is fine without asking.  This does not apply to Uber work.
+- Do not ssh to remote servers to execute write operations — editing files, restarting or recreating services, deploying, changing config — unless I confirm first.  Read-only inspection over ssh (logs, status, config contents) is fine without asking.
 - Never run `sudo` commands unless I have expressly authorized it.  I usually prefer to run them myself, so give me the command to run instead.
 - Do not use the `gh` CLI.  Instead use the `github` MCP or curl to get data from github.
 - Use `git grep` instead of `grep` when searching version-controlled files
@@ -105,25 +105,3 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - **Git email**: git@albertyw.com
 
 Same language tools as Personal Linux above.
-
-## Work (Uber)
-
-Applies to both work machines:
-
-- **macOS**: GOPATH at ~/Uber/gocode, UBER_HOME at ~/Uber
-- **Linux (Debian)**: GOPATH includes ~/go-code
-- **Git email**: albertyw@uber.com
-- **Internal git hosts**: code.uber.internal, config.uber.internal
-- **Jira host**: tech.jira.uberinternal.com.  Before the first Jira or Google MCP read in a session, confirm auth works with a quick call, and tell me if it needs re-authorization.
-- Gazelle for Go build file generation
-- Use the SourceGraph MCP for searching for code instead of `grep`, except when you need exact counts in a locally checked-out repo such as go-code: use `git grep` there.  `sg_search` shows at most ~30 results while reporting that as the total, so treat its counts as lower bounds.  Always use the full repo name in `repo:` filters (`code.uber.internal/uber-code/go-code`, not `uber-code/go-code`), or it can return false zeros.
-- In Uber Go repos, `code.uber.internal/...` imports belong in the same non-stdlib import group as third-party imports, sorted alphabetically with them.  A separate internal block fails `arh lint` (GOIMPORTS0).
-- When running `coverage` in the go-code repository, set the environment variable `NOHTML`
-- Prefer GitHub pull requests for most code changes.  Use Phabricator diffs for trivial changes.
-- Always follow instructions in /uber-dev:pr-create and /uber-dev:pr-update when creating and updating GitHub pull requests, or from /uber-dev:diff-create and /uber-dev:diff-update when creating and updating Phabricator diffs.  Never use `gh` or raw `git push` commands.
-- When creating a pull request, always enable auto-merge.
-- Never git commit directly to the main/master branch, even for single commits; this overrides the earlier Git and Workflow rules.  Create a branch first.
-- Never name a branch after a Jira/Linear issue key — the keys are opaque and hard to understand at a glance.  Name branches with a few descriptive words prefixed by the project or service being modified (e.g. `delivery-alerting-platform/drop-dslite`).  Link the issue in the commit message or PR body instead.  Prefix the pull request title with `[<project or service>]`.  PR tooling can misparse branch names containing something like `emea-2026` as an issue key, so verify the linked Jira key explicitly.
-- When a change spans several pull requests, reuse the same prefix across all of their branches so they group together.
-- Always attach at least one Jira or Linear issue to each GitHub pull request or Phabricator diff.
-- Every pull request or diff should have a short description following the pull request or diff template.  The description should be at most 5 sentences and summarize the change and any major design decisions.
