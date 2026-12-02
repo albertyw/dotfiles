@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+# Set up together ssh key from secure enclave
+ssh-add -L 2>/dev/null | grep -qF "$(cut -d" " -f2 ~/.ssh/id_se_github.pub)" || ssh-add -q -S /usr/lib/ssh-keychain.dylib ~/.ssh/id_se_github
