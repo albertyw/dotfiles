@@ -57,7 +57,6 @@
     "allow": [
       "Bash(awk *)",
       "Bash(basename *)",
-      "Bash(bazel query *)",
       "Bash(cat *)",
       "Bash(coverage report *)",
       "Bash(cut *)",
@@ -69,7 +68,6 @@
       "Bash(env)",
       "Bash(file *)",
       "Bash(find *)",
-      "Bash(gazelle *)",
       "Bash(git blame *)",
       "Bash(git diff *)",
       "Bash(git grep *)",
