@@ -1,0 +1,21 @@
+# vim: ft=dosini
+
+[user]
+    # Set the email used for git commits
+    email = albertwang@together.com
+    # Use this key to gpg sign commits and tags
+    signingkey = /Users/albertwang/.ssh/id_se_github.pub
+
+[commit]
+    # Enable gpg signing of tags
+    gpgsign = true
+
+[tag]
+    # Enable gpg signing of tags
+    gpgsign = true
+
+[gpg]
+    format = ssh
+
+[gpg "ssh"]
+    allowedSignersFile = /Users/albertwang/.ssh/allowed_signers

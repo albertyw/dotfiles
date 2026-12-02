@@ -47,6 +47,9 @@ move tmux.conf
 move vim
 move vimrc
 move zshrc
+if [[ $(hostname) == *"together"* ]] ; then
+    move gitconfig_together gitconfig_local
+fi
 
 if [ "$linked" == true ] && [ -t 0 ] ; then
     exec bash
