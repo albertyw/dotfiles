@@ -137,7 +137,7 @@ def get_local_contributions() -> dict[datetime.date, int]:
         return contributions
     git_history_command = [
         "git", "log",
-        "--date=iso", "--pretty=%ad",
+        "--date=short", "--pretty=%ad",
         f"origin/{current_branch}..{current_branch}",
     ]
     git_history_output = subprocess.run(
@@ -149,7 +149,7 @@ def get_local_contributions() -> dict[datetime.date, int]:
     for line in git_history_output.split("\n"):
         if not line.strip():
             continue
-        date = datetime.datetime.fromisoformat(line).date()
+        date = datetime.date.fromisoformat(line)
         contributions[date] = contributions.get(date, 0) + 1
     return contributions
 
