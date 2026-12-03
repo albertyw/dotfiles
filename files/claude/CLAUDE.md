@@ -53,6 +53,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - Use ASCII diagrams when explaining architecture, code flow, or multi-step processes.  Always include diagrams in proposed plans.
 - Prefer self-documenting code over excessive comments.
 - When reporting how often a library or function is used, count actual call sites, not importing files.  Import counts are only a fair proxy for single-purpose packages.  Include every exported entry point (e.g. `Copy` and `CopyWithOption`), exclude generated code, and say whether tests are counted.
+- For Python, use direnv to point to a virtualenv at the `env/` directory; the virtualenv is always active, so CLI tools are available directly
 
 ### Tools
 - Do not use sed to edit files.  Do not use output redirection (>, >>) to write files except to /tmp or the session scratchpad.
@@ -87,7 +88,6 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - coverage.py for code coverage
 - For unittest.mock.patch, prefer using "@patch" decorators instead of "with patch"
 - Run Python CLI tools directly by name (e.g. `mypy`, `ruff`, `coverage`), never via `python -m <tool>`; use `python -m` only for modules with no standalone CLI, such as `unittest`
-- Uses direnv with a virtualenv at the `env/` directory; the virtualenv is always active, so CLI tools are available directly
 
 ### JavaScript/TypeScript
 - Prefer TypeScript for nontrivial projects or projects that already use it
