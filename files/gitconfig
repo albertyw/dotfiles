@@ -55,6 +55,16 @@
     name = Albert Wang
     # Set the email used for git commits
     email = git@albertyw.com
+    # Use this ssh key to sign commits and tags
+    signingkey = ~/.ssh/id_ed25519.pub
+
+[gpg]
+    # Sign with ssh keys instead of gpg
+    format = ssh
+
+[gpg "ssh"]
+    # Keys trusted when verifying signatures locally
+    allowedSignersFile = ~/.ssh/allowed_signers
 
 # Git LFS configuration
 [filter "lfs"]
@@ -140,6 +150,8 @@
 [commit]
     # Show full diff in commit message editor
     verbose = true
+    # Sign all commits
+    gpgsign = true
 
 [diff]
     # Use a more advanced diff algorithm
@@ -203,6 +215,8 @@
 [tag]
     # Output tags sorted in numerical/semver order
     sort = version:refname
+    # Sign all annotated tags
+    gpgsign = true
 
 # Miscellaneous
 [url "ssh://git@github.com/"]
