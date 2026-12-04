@@ -27,5 +27,8 @@ skills/amazon-bedrock
 skills/*aws*
 skills/ocr-document-processing-skill
 
+# Ignore trash
+skills/.trash
+
 # Skills synced down from the Anthropic account are a local cache, not config.
 skills/synced/
