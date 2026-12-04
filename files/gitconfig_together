@@ -2,7 +2,7 @@
 
 [user]
     # Set the email used for git commits
-    email = albertwang@together.com
+    email = albertwang@together.ai
     # Use this key to gpg sign commits and tags
     signingkey = /Users/albertwang/.ssh/id_se_github.pub
 
