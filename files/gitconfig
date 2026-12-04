@@ -64,7 +64,7 @@
 
 [gpg "ssh"]
     # Keys trusted when verifying signatures locally
-    allowedSignersFile = ~/.ssh/allowed_signers
+    allowedSignersFile = ~/.dotfiles/files/git_allowed_signers
 
 # Git LFS configuration
 [filter "lfs"]
