@@ -140,9 +140,7 @@
       "mcp__github__search_users"
     ],
     "defaultMode": "auto",
-    "deny": [
-      "Bash(git push *)"
-    ]
+    "deny": []
   },
   "remoteControlAtStartup": true,
   "skipAutoPermissionPrompt": true,
@@ -150,6 +148,7 @@
     "command": "bash ~/.claude/statusline-command.sh",
     "type": "command"
   },
+  "theme": "auto",
   "tui": "default",
   "workflowKeywordTriggerEnabled": false
 }
