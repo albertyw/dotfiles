@@ -35,6 +35,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - After publishing a pull request or diff, report its link and stop.  Do not wait on or poll CI, and do not offer to wait on CI or ask about reviewers, unless I ask.
 - When triaging or cleaning directories, never propose deleting `env/`, virtualenvs, or cache folders.  Default to archiving, and delete only files I name explicitly.
 - When reviewing a branch or PR, treat claims in the commit message (e.g. "no effect") as unverified.  Check CI status and trace the change's behavior across every region and config before rating risk.
+- When probing an external service that the code calls (e.g. a `curl` to check what a host returns), send the same User-Agent the code sends, not a generic browser one.  Servers often gate behavior on User-Agent, so a different one can falsely look fine.
 - When fixing a repeated pattern, search the whole repo with `git grep` and report the full list of matching files before amending.
 - When there are multiple git commits on a related subject, use a separate branch.  When making single commits in personal repos, commit directly on the default branch.
 - Fold fixes for unpushed commits into the original commit with `git commit --fixup=<sha>` and `git rebase --autosquash`, instead of adding a separate fix commit.
@@ -43,6 +44,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - Working docs in `claude/` must stand alone for a session with no prior context — spell out background, not just task names.  Move completed plans to `claude/archive/` and prune finished items.
 - Keep the `claude/` directory out of version control by adding a line `claude/` to the repository's `.git/info/exclude` (NOT `.gitignore`, which is itself committed and shared with the team).  Never commit the `claude/` directory or its contents.
 - When using /loop, always run in the local session — never use cloud schedules.
+- Auto memory is disabled.  Never write to `~/.claude/projects/*/memory/`.  When I ask you to remember something, or you learn something worth keeping, put it in an explicit instructions file: this global CLAUDE.md for cross-repo rules, the repo's `CLAUDE.md` for repo-specific facts, or an uncommitted `CLAUDE.local.md` (listed in `.git/info/exclude`) for repos I don't solely own.  Ask which one if it's unclear.
 
 ### Code Style
 - Always use LF (Unix) line endings, never CRLF. When writing files with Python's csv module, set `lineterminator='\n'` explicitly.
@@ -94,6 +96,7 @@ Albert Wang (albertyw). Full-stack developer working primarily in Go, Python, an
 - pnpm as package manager, use `pnpm run` commands
 - ESLint, StyleLint for linting
 - Vitest (preferred) and Mocha for testing; c8 for coverage
+- Published npm packages need a tight `files` allowlist in `package.json`.  npm's publish-time malware scan rejected ajax-cache-parser 1.2.3 after it shipped `.drone.yml`, even though CI printed "Published".  A rejected version number can't be reused (409), so bump to the next one.  When a publish silently doesn't appear on npm, ask for the full npm email and check the tarball with `pnpm pack`.
 
 ## Personal (macOS)
 
