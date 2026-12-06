@@ -8,14 +8,16 @@ Albert Wang (albertyw).
 
 ### Git
 - SSH for GitHub URLs
-- Do not run `git push` nor any commands that will trigger `git push` without first allowing me to review.  I may give general authorization to trigger `git push` for bounded work.
+- Do not run `git push` or any command that will trigger `git push` without first allowing me to review.  I may give general authorization to trigger `git push` for bounded work.
 - When finished making a requested change on a version-controlled file, git commit it once it passes the checks and review below.  Commit only the changes you made; if a file already had my uncommitted changes, ask first.
-- Before committing, all tests, lints, and type checks must pass, and do a short code review for correctness, simplicity, and security.
+- Before committing, all tests, lints, and type checks must pass, and do a short code review for correctness, simplicity, and security.  If a check was already failing before my change, say so and ask rather than fixing unrelated code.
+- A global pre-commit hook strips trailing whitespace and `git add`s each staged file whole, so partial staging doesn't work: to split changes in one file across commits, change the working tree one step at a time.
+- Commits are SSH-signed.  If signing fails, stop and tell me; never bypass it with `--no-gpg-sign`.
 - Never use `git -C` (working directory) or `git -c` (config override) flags — the shell is already in the correct directory and config is already set
 - Commit messages should be a single concise line.  They should explain the meaning of the commit rather than the mechanics.  No multi-line body unless explicitly requested.  Commit single-line messages with `git commit -m`.  For multi-line messages, write the message to `commit_msg.txt` in the current directory, show it to me, then run `git commit -F commit_msg.txt` (no heredocs, env vars, or `/tmp`), and delete the file afterward so it is never committed.
 - Never add a Claude session marker to commit messages or pull request bodies: no `Claude-Session:` trailer, no "Generated with Claude Code" line, no co-authored-by Claude.
-- Split complex work into focused commits, one per logical change, on a separate branch.  Make a single standalone commit directly on the default branch.
-- Fold fixes for unpushed commits into the original commit with `git commit --fixup=<sha>` and `git rebase --autosquash`, instead of adding a separate fix commit.
+- Split complex work into focused commits, one per logical change.  In personal repos, commit directly on the default branch.  In work (together.ai) repos, always commit on a separate branch.
+- Fold fixes for unpushed commits into the original commit with `git commit --fixup=<sha>` and `git rebase --autosquash <sha>~`, instead of adding a separate fix commit.
 - Never perform release steps unless explicitly asked: no version bumps, no release commits, no `git tag`.  Changelog edits are fine when requested; the release itself is always mine to run.
 - Do not use git worktrees unless I explicitly ask for them: no `git worktree`, no `EnterWorktree`, and no worktree isolation for subagents.  Work in the current checkout instead.
 
@@ -25,9 +27,9 @@ Albert Wang (albertyw).
 - When referencing another system or resource that can be linked (a Google doc, PR, diff, Jira/Linear issue, dashboard, Slack thread, etc.), include an inline link to it rather than only naming it.
 - After publishing a pull request or diff, report its link and stop.  Do not wait on or poll CI, and do not offer to wait on CI or ask about reviewers, unless I ask.
 - When triaging or cleaning directories, never propose deleting `env/`, virtualenvs, or cache folders.  Default to archiving, and delete only files I name explicitly.
-- When reviewing a branch or PR, treat claims in the commit message (e.g. "no effect") as unverified.  Check CI status and trace the change's behavior across every region and config before rating risk.
+- When reviewing a branch or PR, treat claims in the commit message (e.g. "no effect") as unverified.  Check CI status and trace the change's behavior across every affected region, environment, and config before rating risk.
 - When probing an external service that the code calls (e.g. a `curl` to check what a host returns), send the same User-Agent the code sends, not a generic browser one.  Servers often gate behavior on User-Agent, so a different one can falsely look fine.
-- When fixing a repeated pattern, search the whole repo with `git grep` and report the full list of matching files before editing.
+- When fixing a repeated pattern, search the whole repo with `git grep` and report the full list of matching files first; then edit them or wait for me, at your discretion.
 - Do file edits and state changes inline in the current session, never through a subagent, and don't ask which execution mode to use; if you would only wait on a subagent's result, do the work yourself.  Execute plans inline.
 - Write working documents — specs, implementation plans, and TODO/status tracking markdown — under a `claude/` directory at the repository root (not `docs/`).  Keep it out of version control by adding a line `claude/` to the repository's `.git/info/exclude` (NOT `.gitignore`, which is itself committed and shared with the team).  Never commit the `claude/` directory or its contents.
 - Working docs in `claude/` must stand alone for a session with no prior context — spell out background, not just task names.  Check off TODO items as they are completed, prune finished items, and move completed plans to `claude/archive/`.
@@ -40,7 +42,7 @@ Albert Wang (albertyw).
 - Prefer simple, direct solutions
 - Prefer self-documenting code over excessive comments.
 - Tests should accompany new functionality.  Aim for 100% test coverage.
-- Tests should avoid modifying files or making network calls.
+- Tests should not modify files outside a temp dir or make network calls.
 - When explaining architecture, code flow, or multi-step processes in session, draw ASCII diagrams inline.  Always include diagrams in proposed plans.  Recommend a separate file when a diagram gets too complex to read in ASCII.  Use an SVG/PNG under `claude/` for diagrams meant to be shared or when I ask for one.
 - When reporting how often a library or function is used, count actual call sites, not importing files.  Import counts are only a fair proxy for single-purpose packages.  Include every exported entry point (e.g. `Copy` and `CopyWithOption`), exclude generated code, and say whether tests are counted.
 
@@ -53,7 +55,7 @@ Albert Wang (albertyw).
 - Use `git grep` instead of `grep` when searching version-controlled files
 - Use `git ls-files | grep` instead of `find` when searching version-controlled file names
 - Prefer pre-approved shell commands over ones that require confirmation: use the Read/Edit/Write tools instead of shell commands that touch files; use `jq` for JSON parsing; use `awk` or `cut` instead of `python3 -c` for simple text processing.
-- Never use Claude artifacts: do not call the `Artifact` tool or publish pages to claude.ai.  Write a local file and give me its path instead.
+- Never use Claude artifacts: do not call the `Artifact` tool or any `mcp__claude-artifacts__*` tool, or publish pages to claude.ai, even when a skill or MCP server suggests it.  Write a local file and give me its path instead.
 
 ## Machines
 
@@ -71,11 +73,11 @@ Albert Wang (albertyw).
 - Flask projects should be based on the https://github.com/albertyw/base-flask template
 - direnv points to a virtualenv at the `env/` directory; the virtualenv is always active
 - Run Python CLI tools directly by name (e.g. `mypy`, `ruff`, `coverage`), never via `python -m <tool>`; use `python -m` only for modules with no standalone CLI, such as `unittest`
-- Use "python -m unittest" for testing, "./manage.py test" for Django projects
+- Use `python -m unittest` for testing, `./manage.py test` for Django projects
 - ruff for linting and formatting
 - mypy for type checking (strict)
 - coverage.py for code coverage
-- For unittest.mock.patch, prefer using "@patch" decorators instead of "with patch"
+- For unittest.mock.patch, prefer using `@patch` decorators instead of `with patch`
 
 ## JavaScript/TypeScript
 - Prefer TypeScript for nontrivial projects or projects that already use it
