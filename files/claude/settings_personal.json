@@ -73,6 +73,7 @@
       "Bash(git diff *)",
       "Bash(git grep *)",
       "Bash(git log *)",
+      "Bash(git ls-files *)",
       "Bash(git rev-parse *)",
       "Bash(git show *)",
       "Bash(git status *)",
@@ -141,7 +142,10 @@
       "mcp__github__search_users"
     ],
     "defaultMode": "auto",
-    "deny": []
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)"
+    ]
   },
   "remoteControlAtStartup": true,
   "skipAutoPermissionPrompt": true,
