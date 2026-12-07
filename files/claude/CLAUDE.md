@@ -43,7 +43,7 @@ Albert Wang (albertyw).
 - Prefer self-documenting code over excessive comments.
 - Tests should accompany new functionality.  Aim for 100% test coverage.
 - Tests should not modify files outside a temp dir or make network calls.
-- When explaining architecture, code flow, or multi-step processes in session, draw ASCII diagrams inline.  Always include diagrams in proposed plans.  Recommend a separate file when a diagram gets too complex to read in ASCII.  Use an SVG/PNG under `claude/` for diagrams meant to be shared or when I ask for one.
+- When explaining architecture, code flow, or multi-step processes in session, draw ASCII diagrams inline.  Always include diagrams in proposed plans.  Recommend a separate file when a diagram gets too complex to read in ASCII.  Use an artifact for diagrams meant to be shared, and an SVG/PNG under `claude/` when I ask for a file.
 - When reporting how often a library or function is used, count actual call sites, not importing files.  Import counts are only a fair proxy for single-purpose packages.  Include every exported entry point (e.g. `Copy` and `CopyWithOption`), exclude generated code, and say whether tests are counted.
 
 ### Tools
@@ -55,7 +55,7 @@ Albert Wang (albertyw).
 - Use `git grep` instead of `grep` when searching version-controlled files
 - Use `git ls-files | grep` instead of `find` when searching version-controlled file names
 - Prefer pre-approved shell commands over ones that require confirmation: use the Read/Edit/Write tools instead of shell commands that touch files; use `jq` for JSON parsing; use `awk` or `cut` instead of `python3 -c` for simple text processing.
-- Never use Claude artifacts: do not call the `Artifact` tool or any `mcp__claude-artifacts__*` tool, or publish pages to claude.ai, even when a skill or MCP server suggests it.  Write a local file and give me its path instead.
+- Use Claude artifacts (`mcp__claude-artifacts__*`, pages on claude.ai) only for work meant to be shared with other people.  For anything else, write a local file and give me its path, even when a skill or MCP server suggests an artifact.
 
 ## Machines
 
