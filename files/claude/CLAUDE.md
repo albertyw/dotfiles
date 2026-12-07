@@ -51,7 +51,7 @@ Albert Wang (albertyw).
 - Do not use sed to edit files.  Do not use output redirection (>, >>) to write files except to /tmp or the session scratchpad.
 - Do not ssh to remote servers to execute write operations — editing files, restarting or recreating services, deploying, changing config — unless I confirm first.  Read-only inspection over ssh (logs, status, config contents) is fine without asking.
 - Never run `sudo` commands unless I have expressly authorized it.  I usually prefer to run them myself, so give me the command to run instead.
-- Do not use the `gh` CLI.  Instead use the `github` MCP or curl to get data from github.
+- Use the `gh` CLI for GitHub operations (PRs, issues, API), not the `github` MCP.
 - Use `git grep` instead of `grep` when searching version-controlled files
 - Use `git ls-files | grep` instead of `find` when searching version-controlled file names
 - Prefer pre-approved shell commands over ones that require confirmation: use the Read/Edit/Write tools instead of shell commands that touch files; use `jq` for JSON parsing; use `awk` or `cut` instead of `python3 -c` for simple text processing.
