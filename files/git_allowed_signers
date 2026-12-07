@@ -1,2 +1,8 @@
+# Personal key
 git@albertyw.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN8bN+/fgBUdYsILIkTtEbDQ586YLvxwGXbpAPq/tF8f albert@albertyw.com
-git@albertyw.com,albertwang@together.ai sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBLZGbKvPcmDDCSUnhq1cUAQkXjW/u2eocrybJiT/+OsojQ01a+8eVaPeTD+RL7Zvy3r0bx6LzfpJDiLtwVGR7yAAAAAEc3NoOg== se-github-20261130
+
+# Old revoked key
+git@albertyw.com,albertwang@together.ai valid-before="20261206" sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBLZGbKvPcmDDCSUnhq1cUAQkXjW/u2eocrybJiT/+OsojQ01a+8eVaPeTD+RL7Zvy3r0bx6LzfpJDiLtwVGR7yAAAAAEc3NoOg== se-github-20261130
+
+# New key
+git@albertyw.com,albertwang@together.ai sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBM8tnl+cxS3Prt5OvcfvY/tbcbefcNG97GGbLPVNow19COl6QMCoFIgGJW8yMRfjPCnVwLG79trgDppmhws0wp8AAAAEc3NoOg== se-github-20261206
