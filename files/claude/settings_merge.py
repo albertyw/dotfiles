@@ -3,6 +3,8 @@
 # - Lists are merged (union, preserving order).
 # - Dicts are merged recursively.
 # - Conflicting scalar values prompt the user to choose.
+# - Allow rules in RETIRED_ALLOW are removed from settings.json, since the
+#   list union would otherwise keep them after they leave settings_personal.json.
 
 import importlib.util
 import json
@@ -19,12 +21,56 @@ format_settings = _mod.format_settings
 
 IGNORED_KEYS = frozenset({"autoMode", "effortLevel", "model"})
 
+RETIRED_ALLOW = frozenset({
+    "Bash(env)",
+    "Bash(find *)",
+    "Bash(printenv *)",
+    "Read(//Users/albertyw/.dotfiles/**)",
+    "Read(//home/albertyw/.dotfiles/**)",
+    "mcp__github__get_commit",
+    "mcp__github__get_copilot_job_status",
+    "mcp__github__get_file_contents",
+    "mcp__github__get_label",
+    "mcp__github__get_latest_release",
+    "mcp__github__get_me",
+    "mcp__github__get_release_by_tag",
+    "mcp__github__get_tag",
+    "mcp__github__get_team_members",
+    "mcp__github__get_teams",
+    "mcp__github__issue_read",
+    "mcp__github__list_branches",
+    "mcp__github__list_commits",
+    "mcp__github__list_issue_types",
+    "mcp__github__list_issues",
+    "mcp__github__list_pull_requests",
+    "mcp__github__list_releases",
+    "mcp__github__list_tags",
+    "mcp__github__pull_request_read",
+    "mcp__github__search_code",
+    "mcp__github__search_issues",
+    "mcp__github__search_pull_requests",
+    "mcp__github__search_repositories",
+    "mcp__github__search_users",
+})
+
 # Each change is (path, personal_value, settings_value)
 Change = tuple[str, str, str]
 
 
 def _join_path(path: str, key: str) -> str:
     return f"{path}.{key}" if path else key
+
+
+def remove_retired(base: dict[str, object]) -> list[Change]:
+    permissions = base.get("permissions")
+    if not isinstance(permissions, dict):
+        return []
+    allow = permissions.get("allow")
+    if not isinstance(allow, list):
+        return []
+    removed = [item for item in allow if item in RETIRED_ALLOW]
+    permissions["allow"] = [item for item in allow if item not in RETIRED_ALLOW]
+    return [("permissions.allow[]", "(retired)", json.dumps(item)) for item in removed]
 
 
 def merge(base: object, override: object, path: str = "") -> object:
@@ -108,7 +154,8 @@ def main() -> None:
     base = json.loads(original_text) if original_text else {}
     personal = json.loads(personal_path.read_text())
 
-    changes = collect_changes(base, personal)
+    retired = remove_retired(base)
+    changes = collect_changes(base, personal) + retired
 
     merged = merge(base, personal)
     base_path.write_text(json.dumps(merged, indent=2) + "\n")
