@@ -21,6 +21,7 @@ sudo apt install -y \
     tree        `: recursive ls` \
     vim         `: editor of choice` \
     whois       `: lookup domain ownership` \
+    yq          `: parse and prettify yaml` \
     zip         `: when gzip fails`
 
 # Unattended upgrades

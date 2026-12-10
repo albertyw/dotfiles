@@ -26,6 +26,7 @@ brew install \
     tree            `: recursive ls` \
     wget            `: curl alternative` \
     vim             `: better vi` \
+    yq              `: parse and prettify yaml`
 
 # Python
 brew install python
