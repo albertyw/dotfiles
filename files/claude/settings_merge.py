@@ -84,11 +84,11 @@ def merge(base: object, override: object, path: str = "") -> object:
         return merged
 
     if isinstance(base, list) and isinstance(override, list):
-        merged = list(base)
+        merged_list = list(base)
         for item in override:
-            if item not in merged:
-                merged.append(item)
-        return merged
+            if item not in merged_list:
+                merged_list.append(item)
+        return merged_list
 
     if base == override:
         return base
