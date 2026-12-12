@@ -36,6 +36,9 @@ Albert Wang (albertyw).
 - When using /loop, always run in the local session — never use cloud schedules.
 - Auto memory is disabled.  Never write to `~/.claude/projects/*/memory/`.  When I ask you to remember something, or you learn something worth keeping, put it in an explicit instructions file: this global CLAUDE.md for cross-repo rules, the repo's `CLAUDE.md` for repo-specific facts, or an uncommitted `CLAUDE.local.md` (listed in `.git/info/exclude`) for repos I don't solely own.  Ask which one if it's unclear.
 
+### Communication
+- In English communication, be succinct, lean toward bullet points over prose, and always use the Oxford comma.
+
 ### Code Style
 - Always use LF (Unix) line endings, never CRLF. When writing files with Python's csv module, set `lineterminator='\n'` explicitly.
 - Keep changes minimal and focused
