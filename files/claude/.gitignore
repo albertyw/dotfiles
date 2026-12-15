@@ -19,16 +19,6 @@
 !hooks/**
 !output-styles/
 !output-styles/**
-!skills/
-!skills/**
 
-# AWS CLI skills are auto-generated
-skills/amazon-bedrock
-skills/*aws*
-skills/ocr-document-processing-skill
-
-# Ignore trash
-skills/.trash
-
-# Skills synced down from the Anthropic account are a local cache, not config.
-skills/synced/
+# Skills are installed, synced, or symlinked from elsewhere; whitelist only
+# skills written here, by name: !skills/ and !skills/<name>/**
