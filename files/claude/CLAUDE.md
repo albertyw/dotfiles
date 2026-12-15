@@ -17,6 +17,7 @@ Albert Wang (albertyw).
 - Commit messages should be a single concise line.  They should explain the meaning of the commit rather than the mechanics.  No multi-line body unless explicitly requested.  Commit single-line messages with `git commit -m`.  For multi-line messages, write the message to `commit_msg.txt` in the current directory, show it to me, then run `git commit -F commit_msg.txt` (no heredocs, env vars, or `/tmp`), and delete the file afterward so it is never committed.
 - Never add a Claude session marker to commit messages or pull request bodies: no `Claude-Session:` trailer, no "Generated with Claude Code" line, no co-authored-by Claude.
 - Split complex work into focused commits, one per logical change.  In personal repos, commit directly on the default branch.  In work (together.ai) repos, always commit on a separate branch.
+- Base new branches and pull requests on the repo's default branch (`main` or `master`), not on whatever branch is checked out, unless I explicitly name another base branch.
 - Fold fixes for unpushed commits into the original commit with `git commit --fixup=<sha>` and `git rebase --autosquash <sha>~`, instead of adding a separate fix commit.
 - Never perform release steps unless explicitly asked: no version bumps, no release commits, no `git tag`.  Changelog edits are fine when requested; the release itself is always mine to run.
 - Do not use git worktrees unless I explicitly ask for them: no `git worktree`, no `EnterWorktree`, and no worktree isolation for subagents.  Work in the current checkout instead.
