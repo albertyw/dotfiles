@@ -7,6 +7,7 @@
     "sessionUrl": false
   },
   "autoMemoryEnabled": false,
+  "cleanupPeriodDays": 36500,
   "enabledPlugins": {
     "claude-md-management@claude-plugins-official": true,
     "code-review@claude-plugins-official": true,
