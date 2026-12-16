@@ -59,6 +59,7 @@ Albert Wang (albertyw).
 - Use `git grep` instead of `grep` when searching version-controlled files
 - Use `git ls-files | grep` instead of `find` when searching version-controlled file names
 - Prefer pre-approved shell commands over ones that require confirmation: use the Read/Edit/Write tools instead of shell commands that touch files; use `jq` for JSON parsing; use `awk` or `cut` instead of `python3 -c` for simple text processing.
+- Always ask for my confirmation before using Claude in Chrome (`mcp__claude-in-chrome__*` tools or the `claude-in-chrome` skill).
 - Use Claude artifacts (`mcp__claude-artifacts__*`, pages on claude.ai) only for work meant to be shared with other people.  For anything else, write a local file and give me its path, even when a skill or MCP server suggests an artifact.
 
 ## Machines
