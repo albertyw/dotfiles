@@ -1,5 +1,7 @@
 # Global CLAUDE.md
 
+A more local CLAUDE.md (repo or directory) may override anything in this file, and what I say in a session overrides any CLAUDE.md.
+
 ## User
 
 Albert Wang (albertyw).
@@ -16,9 +18,9 @@ Albert Wang (albertyw).
 - Never use `git -C` (working directory) or `git -c` (config override) flags — the shell is already in the correct directory and config is already set
 - Commit messages should be a single concise line.  They should explain the meaning of the commit rather than the mechanics.  No multi-line body unless explicitly requested.  Commit single-line messages with `git commit -m`.  For multi-line messages, write the message to `commit_msg.txt` in the current directory, show it to me, then run `git commit -F commit_msg.txt` (no heredocs, env vars, or `/tmp`), and delete the file afterward so it is never committed.
 - Never add a Claude session marker to commit messages or pull request bodies: no `Claude-Session:` trailer, no "Generated with Claude Code" line, no co-authored-by Claude.
-- Split complex work into focused commits, one per logical change.  In personal repos, commit directly on the default branch.  In work (together.ai) repos, always commit on a separate branch.
+- Split complex work into focused commits, one per logical change.  In work (together.ai) repos, never commit on the default branch: put every commit on a branch off of `main`/`master`.  In personal repos, a change that fits in one commit can go directly on the default branch, but work that needs multiple commits goes on its own branch off of it.  If in doubt, branch off of the default branch.
 - Base new branches and pull requests on the repo's default branch (`main` or `master`), not on whatever branch is checked out, unless I explicitly name another base branch.
-- Fold fixes for unpushed commits into the original commit with `git commit --fixup=<sha>` and `git rebase --autosquash <sha>~`, instead of adding a separate fix commit.
+- When a change fixes or contradicts an earlier commit that has not been pushed to the default branch, amend that commit instead of adding a new one: `git commit --amend` for the latest commit, or `git commit --fixup=<sha>` and `git rebase --autosquash <sha>~` for an older one.
 - Never perform release steps unless explicitly asked: no version bumps, no release commits, no `git tag`.  Changelog edits are fine when requested; the release itself is always mine to run.
 - Do not use git worktrees unless I explicitly ask for them: no `git worktree`, no `EnterWorktree`, and no worktree isolation for subagents.  Work in the current checkout instead.
 
