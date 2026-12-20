@@ -43,6 +43,8 @@ GITHUB_URL_PATTERN = re.compile(
 FORK_QUERY = """query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) { isFork }
 }"""
+YELLOW = "\033[33m"
+RESET = "\033[0m"
 CONTRIBUTIONS_QUERY = """query {
   viewer {
     contributionsCollection {
@@ -52,6 +54,13 @@ CONTRIBUTIONS_QUERY = """query {
     }
   }
 }"""
+
+
+def report(message: str) -> None:
+    """
+    Prints message in yellow
+    """
+    print(f"{YELLOW}{message}{RESET}")
 
 
 def get_today() -> datetime.date:
@@ -221,7 +230,7 @@ def check_contributions(fork: bool) -> bool:
         count = remote_contributions.get(local_date, 0)
         if not fork:
             count += local_count
-        print(f"Estimated Github contributions {local_date}: {count}\n")
+        report(f"Estimated Github contributions {local_date}: {count}")
         if count > 20 and not fork:
             return False
     return True
@@ -233,11 +242,11 @@ def main() -> bool:
     """
     if not is_fork(get_remote_url()):
         return check_contributions(fork=False)
-    print("Pushing to a fork, which does not add Github contributions\n")
+    report("Pushing to a fork, which does not add Github contributions")
     try:
         check_contributions(fork=True)
     except Exception as error:
-        print(f"Could not estimate Github contributions: {error}\n")
+        report(f"Could not estimate Github contributions: {error}")
     return True
 
 
