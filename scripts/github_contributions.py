@@ -2,7 +2,8 @@
 
 """
 Estimates whether a day's Github contributions will exceed 20 once the local
-commits are pushed.
+commits are pushed.  Pushes to forks are always allowed, since Github does not
+count commits to forks as contributions.
 
 Contributions come from the graphql API, with a classic read:user token taken
 from the environment or from ~/.ssh/other/github.sh.
@@ -20,18 +21,28 @@ Alternatives that do not work:
   each other by hours in no fixed order.
 """
 
+from __future__ import annotations
+
 import datetime
 import json
 import os
 import pathlib
+import re
 import shlex
 import subprocess
 import sys
+import typing
 import urllib.request
 
 GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
 TOKEN_VARIABLE = "TOKEN_CLASSIC"
 TOKEN_FILE = pathlib.Path.home() / ".ssh" / "other" / "github.sh"
+GITHUB_URL_PATTERN = re.compile(
+    r"(?:^|[@/.])github\.com[^:/]*(?::\d+)?[:/]([^/]+)/([^/]+?)(?:\.git)?/?$",
+)
+FORK_QUERY = """query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { isFork }
+}"""
 CONTRIBUTIONS_QUERY = """query {
   viewer {
     contributionsCollection {
@@ -85,16 +96,15 @@ def get_token() -> str:
     raise RuntimeError(f"{TOKEN_FILE} does not export {TOKEN_VARIABLE}")
 
 
-def get_remote_contributions() -> dict[datetime.date, int]:
+def query_graphql(query: str, variables: dict[str, str] | None = None) -> typing.Any:
     """
-    Returns a dict of contributions for the last year from the graphql API
-
-    Counts here include private and organization contributions.
+    Returns the data of a graphql API query
     """
     token = get_token()
+    body = {"query": query, "variables": variables or {}}
     request = urllib.request.Request(
         GITHUB_GRAPHQL_URL,
-        data=json.dumps({"query": CONTRIBUTIONS_QUERY}).encode("utf-8"),
+        data=json.dumps(body).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
@@ -104,8 +114,52 @@ def get_remote_contributions() -> dict[datetime.date, int]:
         payload = json.loads(response.read().decode("utf-8"))
     if "errors" in payload:
         raise RuntimeError(f"Github graphql API returned {payload['errors']}")
+    return payload.get("data")
+
+
+def get_remote_url() -> str:
+    """
+    Returns the URL being pushed to, as passed by the pre-push hook, falling
+    back to origin's when run directly
+    """
+    if len(sys.argv) > 1:
+        return sys.argv[1]
+    return subprocess.run(
+        ["git", "remote", "get-url", "--push", "origin"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def is_fork(url: str) -> bool:
+    """
+    Returns whether the Github repository at url is a fork
+
+    Repositories that cannot be looked up, such as gists, wikis, and private
+    repositories that a read:user token cannot see, are treated as not forks
+    so that pushes to them are still checked.
+    """
+    match = GITHUB_URL_PATTERN.search(url)
+    if not match:
+        return False
+    owner, name = match.groups()
     try:
-        collection = payload["data"]["viewer"]["contributionsCollection"]
+        data = query_graphql(FORK_QUERY, {"owner": owner, "name": name})
+        return bool(data["repository"]["isFork"])
+    except (RuntimeError, KeyError, TypeError):
+        return False
+
+
+def get_remote_contributions() -> dict[datetime.date, int]:
+    """
+    Returns a dict of contributions for the last year from the graphql API
+
+    Counts here include private and organization contributions.
+    """
+    data = query_graphql(CONTRIBUTIONS_QUERY)
+    try:
+        collection = data["viewer"]["contributionsCollection"]
         weeks = collection["contributionCalendar"]["weeks"]
     except (KeyError, TypeError) as error:
         raise RuntimeError(f"Unexpected response from {GITHUB_GRAPHQL_URL}") from error
@@ -154,20 +208,36 @@ def get_local_contributions() -> dict[datetime.date, int]:
     return contributions
 
 
-def main() -> bool:
+def check_contributions(fork: bool) -> bool:
     """
     Returns whether already pushed plus planned-to-pushed contributions will
-    be more than 20 per day
+    be at most 20 per day, leaving out the local commits when pushing to a fork
     """
     local_contributions = get_local_contributions()
     if not local_contributions:
         local_contributions = {get_today(): 0}
     remote_contributions = get_remote_contributions()
     for local_date, local_count in local_contributions.items():
-        count = remote_contributions.get(local_date, 0) + local_count
+        count = remote_contributions.get(local_date, 0)
+        if not fork:
+            count += local_count
         print(f"Estimated Github contributions {local_date}: {count}\n")
-        if count > 20:
+        if count > 20 and not fork:
             return False
+    return True
+
+
+def main() -> bool:
+    """
+    Returns whether the push should go ahead
+    """
+    if not is_fork(get_remote_url()):
+        return check_contributions(fork=False)
+    print("Pushing to a fork, which does not add Github contributions\n")
+    try:
+        check_contributions(fork=True)
+    except Exception as error:
+        print(f"Could not estimate Github contributions: {error}\n")
     return True
 
 
