@@ -40,9 +40,10 @@ TOKEN_FILE = pathlib.Path.home() / ".ssh" / "other" / "github.sh"
 GITHUB_URL_PATTERN = re.compile(
     r"(?:^|[@/.])github\.com[^:/]*(?::\d+)?[:/]([^/]+)/([^/]+?)(?:\.git)?/?$",
 )
-FORK_QUERY = """query($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) { isFork }
+REPOSITORY_QUERY = """query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { isFork defaultBranchRef { name } }
 }"""
+TIMEOUT_SECONDS = 10
 YELLOW = "\033[33m"
 RESET = "\033[0m"
 CONTRIBUTIONS_QUERY = """query {
@@ -63,10 +64,61 @@ def report(message: str) -> None:
     print(f"{YELLOW}{message}{RESET}")
 
 
+class NoTokenError(RuntimeError):
+    """
+    Raised when no Github token is set up on this machine
+    """
+
+
+class Repository(typing.NamedTuple):
+    """
+    What Github says about the repository being pushed to, with an empty
+    default_branch when that is unknown
+    """
+
+    fork: bool
+    default_branch: str
+
+
+class PushedRef(typing.NamedTuple):
+    """
+    A ref being pushed, as the pre-push hook describes it on stdin
+    """
+
+    local_sha: str
+    remote_ref: str
+    remote_sha: str
+
+
+def git(*args: str) -> str:
+    """
+    Returns the output of a git command
+    """
+    return subprocess.run(
+        ["git", *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def git_optional(*args: str) -> str:
+    """
+    Returns the output of a git command, or "" if it fails
+    """
+    result = subprocess.run(
+        ["git", *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
 def get_today() -> datetime.date:
     """
-    Returns today's date in the local timezone, which is what git reports
-    commit dates in
+    Returns today's date in the local timezone, which is what local commit
+    dates are reported in
 
     Github buckets calendar days in the account's own timezone rather than in
     UTC, and ignores any offset given to contributionsCollection, so these
@@ -89,7 +141,7 @@ def get_token() -> str:
     try:
         contents = TOKEN_FILE.read_text()
     except OSError as error:
-        raise RuntimeError(f"Could not read {TOKEN_FILE}") from error
+        raise NoTokenError(f"Could not read {TOKEN_FILE}") from error
     for line in contents.splitlines():
         try:
             words = shlex.split(line, comments=True)
@@ -102,7 +154,7 @@ def get_token() -> str:
         name, separator, value = words[0].partition("=")
         if separator and name == TOKEN_VARIABLE and value:
             return value
-    raise RuntimeError(f"{TOKEN_FILE} does not export {TOKEN_VARIABLE}")
+    raise NoTokenError(f"{TOKEN_FILE} does not export {TOKEN_VARIABLE}")
 
 
 def query_graphql(query: str, variables: dict[str, str] | None = None) -> typing.Any:
@@ -119,48 +171,53 @@ def query_graphql(query: str, variables: dict[str, str] | None = None) -> typing
             "Content-Type": "application/json",
         },
     )
-    with urllib.request.urlopen(request) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except OSError as error:
+        raise RuntimeError(f"Could not query {GITHUB_GRAPHQL_URL}: {error}") from error
     if "errors" in payload:
         raise RuntimeError(f"Github graphql API returned {payload['errors']}")
     return payload.get("data")
 
 
-def get_remote_url() -> str:
+def get_remote() -> tuple[str, str]:
     """
-    Returns the URL being pushed to, as passed by the pre-push hook, falling
-    back to origin's when run directly
+    Returns the name and URL of the remote being pushed to, as passed by the
+    pre-push hook, falling back to origin when run directly
     """
-    if len(sys.argv) > 1:
-        return sys.argv[1]
-    return subprocess.run(
-        ["git", "remote", "get-url", "--push", "origin"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
+    if len(sys.argv) > 2:
+        return sys.argv[1], sys.argv[2]
+    return "origin", git("remote", "get-url", "--push", "origin")
 
 
-def is_fork(url: str) -> bool:
+def get_repository(url: str) -> Repository:
     """
-    Returns whether the Github repository at url is a fork
+    Returns whether the Github repository at url is a fork, and its default
+    branch
 
     Repositories that cannot be looked up, such as gists, wikis, and private
     repositories that a read:user token cannot see, are treated as not forks
     so that pushes to them are still checked.
     """
+    unknown = Repository(fork=False, default_branch="")
     match = GITHUB_URL_PATTERN.search(url)
     if not match:
-        return False
+        return unknown
     owner, name = match.groups()
     try:
-        data = query_graphql(FORK_QUERY, {"owner": owner, "name": name})
-        return bool(data["repository"]["isFork"])
+        data = query_graphql(REPOSITORY_QUERY, {"owner": owner, "name": name})
+        repository = data["repository"]
+        branch = repository["defaultBranchRef"]
+        return Repository(
+            fork=bool(repository["isFork"]),
+            default_branch=branch["name"] if branch else "",
+        )
     except (RuntimeError, KeyError, TypeError):
-        return False
+        return unknown
 
 
-def get_remote_contributions() -> dict[datetime.date, int]:
+def get_remote_contributions(today: datetime.date) -> dict[datetime.date, int]:
     """
     Returns a dict of contributions for the last year from the graphql API
 
@@ -178,60 +235,134 @@ def get_remote_contributions() -> dict[datetime.date, int]:
         for day in week["contributionDays"]
     }
     # An empty or truncated calendar would otherwise read as zero contributions
-    # for every day and wave a push through
-    if get_today() not in contributions:
+    # for every day and wave a push through.  The calendar ends on the
+    # account's today, which can trail this machine's by a day after travel.
+    if not contributions or max(contributions) < today - datetime.timedelta(days=1):
         raise RuntimeError(f"{GITHUB_GRAPHQL_URL} returned no contributions for today")
     return contributions
 
 
-def get_local_contributions() -> dict[datetime.date, int]:
+def get_pushed_refs(remote: str) -> list[PushedRef]:
     """
-    Returns a dict of local commits to be pushed to Github
+    Returns the refs being pushed, from the pre-push hook's stdin, falling
+    back to the current branch when run directly
     """
-    git_branch_command = ["git", "branch", "--show-current"]
-    current_branch = subprocess.run(
-        git_branch_command,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
+    if len(sys.argv) > 2:
+        refs = []
+        for line in sys.stdin.read().splitlines():
+            words = line.split()
+            if len(words) == 4:
+                refs.append(PushedRef(words[1], words[2], words[3]))
+        return refs
+    branch = git("branch", "--show-current")
+    if not branch:
+        return []
+    remote_sha = git_optional(
+        "rev-parse", "--verify", "--quiet", f"refs/remotes/{remote}/{branch}",
+    )
+    return [PushedRef(git("rev-parse", "HEAD"), f"refs/heads/{branch}", remote_sha)]
+
+
+def get_default_branches(remote: str, default_branch: str) -> set[str]:
+    """
+    Returns the names the remote's default branch may have
+
+    When Github could not say, this falls back to the remote's HEAD as last
+    fetched, as long as the branch it names still exists.
+    """
+    if default_branch:
+        return {default_branch}
+    prefix = f"refs/remotes/{remote}/"
+    head = git_optional("symbolic-ref", "--quiet", f"{prefix}HEAD")
+    exists = git_optional("rev-parse", "--verify", "--quiet", head)
+    if head.startswith(prefix) and exists:
+        return {head.removeprefix(prefix)}
+    return {"main", "master"}
+
+
+def get_credited_branches(remote: str, default_branch: str) -> set[str]:
+    """
+    Returns the branches that Github counts commits on: the default branch,
+    and gh-pages for repositories with project sites
+
+    Repositories are assumed to have a project site when pushing to gh-pages,
+    since that is what the branch is for.
+    """
+    return get_default_branches(remote, default_branch) | {"gh-pages"}
+
+
+def is_missing(sha: str) -> bool:
+    """
+    Returns whether sha is the all-zeros sha that git uses for a ref that does
+    not exist, or names an object not in this repository
+    """
+    if not sha or set(sha) == {"0"}:
+        return True
+    return not git_optional("rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
+
+
+def get_local_contributions(
+    remote: str,
+    default_branch: str,
+) -> dict[datetime.date, int]:
+    """
+    Returns a dict of local commits being pushed to credited branches that
+    Github will credit to this user
+    """
+    email = git_optional("config", "user.email").lower()
+    credited_branches = get_credited_branches(remote, default_branch)
     contributions: dict[datetime.date, int] = {}
-    if current_branch not in ["master", "main"]:
-        return contributions
-    git_history_command = [
-        "git", "log",
-        "--date=short", "--pretty=%ad",
-        f"origin/{current_branch}..{current_branch}",
-    ]
-    git_history_output = subprocess.run(
-        git_history_command,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-    for line in git_history_output.split("\n"):
-        if not line.strip():
+    for ref in get_pushed_refs(remote):
+        branch = ref.remote_ref.removeprefix("refs/heads/")
+        if is_missing(ref.local_sha) or branch not in credited_branches:
             continue
-        date = datetime.date.fromisoformat(line)
-        contributions[date] = contributions.get(date, 0) + 1
+        if is_missing(ref.remote_sha):
+            exclude = [f"--remotes={remote}"]
+        else:
+            exclude = [ref.remote_sha]
+        output = git(
+            "log", "--date=short-local", "--pretty=%ad %ae",
+            ref.local_sha, "--not", *exclude,
+        )
+        for line in output.splitlines():
+            date, _, author = line.partition(" ")
+            if email and author.lower() != email:
+                continue
+            day = datetime.date.fromisoformat(date)
+            contributions[day] = contributions.get(day, 0) + 1
     return contributions
 
 
-def check_contributions(fork: bool) -> bool:
+def check_contributions(remote: str, repository: Repository) -> bool:
     """
     Returns whether already pushed plus planned-to-pushed contributions will
     be at most 20 per day, leaving out the local commits when pushing to a fork
+
+    Only days that the push adds commits to can block it, so pushes that add
+    no contributions go ahead on days already over 20.
+
+    Github files commits under days in the account's timezone, so commits
+    dated after the calendar's last day, which is the account's today, are
+    added to that day.
     """
-    local_contributions = get_local_contributions()
+    fork = repository.fork
+    today = get_today()
+    remote_contributions = get_remote_contributions(today)
+    calendar_today = max(remote_contributions)
+    local_contributions: dict[datetime.date, int] = {}
+    for date, local_count in get_local_contributions(
+        remote, repository.default_branch,
+    ).items():
+        day = min(date, calendar_today)
+        local_contributions[day] = local_contributions.get(day, 0) + local_count
     if not local_contributions:
-        local_contributions = {get_today(): 0}
-    remote_contributions = get_remote_contributions()
+        local_contributions = {calendar_today: 0}
     for local_date, local_count in local_contributions.items():
         count = remote_contributions.get(local_date, 0)
         if not fork:
             count += local_count
         report(f"Estimated Github contributions {local_date}: {count}")
-        if count > 20 and not fork:
+        if count > 20 and local_count and not fork:
             return False
     return True
 
@@ -239,12 +370,24 @@ def check_contributions(fork: bool) -> bool:
 def main() -> bool:
     """
     Returns whether the push should go ahead
+
+    Pushes go ahead unchecked from machines with no Github token, and are
+    stopped if the check fails for any other reason.
     """
-    if not is_fork(get_remote_url()):
-        return check_contributions(fork=False)
+    try:
+        remote, url = get_remote()
+        repository = get_repository(url)
+        if not repository.fork:
+            return check_contributions(remote, repository)
+    except NoTokenError as error:
+        report(f"Skipping Github contributions check: {error}")
+        return True
+    except (RuntimeError, subprocess.CalledProcessError) as error:
+        report(f"Github contributions check failed: {error}")
+        return False
     report("Pushing to a fork, which does not add Github contributions")
     try:
-        check_contributions(fork=True)
+        check_contributions(remote, repository)
     except Exception as error:
         report(f"Could not estimate Github contributions: {error}")
     return True
