@@ -5,5 +5,5 @@ IFS=$'\n\t'
 
 url="$2"
 if [[ "$url" == *"github.com"* ]]; then
-    ~/.dotfiles/scripts/github_contributions.py
+    ~/.dotfiles/scripts/github_contributions.py "$1" "$url"
 fi
