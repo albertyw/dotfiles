@@ -21,7 +21,8 @@ nautilus
 ookla
 op
 opencode
-pnpm
+pnpm/*
+!pnpm/config.yaml
 pudb
 pulse
 qBittorrent
