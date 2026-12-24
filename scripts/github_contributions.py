@@ -316,6 +316,13 @@ def get_local_contributions(
         branch = ref.remote_ref.removeprefix("refs/heads/")
         if is_missing(ref.local_sha) or branch not in credited_branches:
             continue
+        if branch == "gh-pages":
+            report("Pushing to gh-pages, which adds Github contributions")
+        else:
+            report(
+                f"Pushing to the default branch, {branch}, "
+                "which adds Github contributions",
+            )
         if is_missing(ref.remote_sha):
             exclude = [f"--remotes={remote}"]
         else:
@@ -349,20 +356,19 @@ def check_contributions(remote: str, repository: Repository) -> bool:
     today = get_today()
     remote_contributions = get_remote_contributions(today)
     calendar_today = max(remote_contributions)
+    pushed: dict[datetime.date, int] = {}
+    if not fork:
+        pushed = get_local_contributions(remote, repository.default_branch)
     local_contributions: dict[datetime.date, int] = {}
-    for date, local_count in get_local_contributions(
-        remote, repository.default_branch,
-    ).items():
+    for date, local_count in pushed.items():
         day = min(date, calendar_today)
         local_contributions[day] = local_contributions.get(day, 0) + local_count
     if not local_contributions:
         local_contributions = {calendar_today: 0}
     for local_date, local_count in local_contributions.items():
-        count = remote_contributions.get(local_date, 0)
-        if not fork:
-            count += local_count
+        count = remote_contributions.get(local_date, 0) + local_count
         report(f"Estimated Github contributions {local_date}: {count}")
-        if count > 20 and local_count and not fork:
+        if count > 20 and local_count:
             return False
     return True
 
