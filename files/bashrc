@@ -109,6 +109,11 @@ fi
 # if command -v rbenv > /dev/null; then eval "$(rbenv init -)"; fi
 # alias rspec='xvfb-run -a bundle exec rspec'
 
+# Rust
+if [ -s "/opt/homebrew/opt/rustup/bin" ]; then
+    export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
+fi
+
 # Terraform
 if [ -s "/usr/bin/terraform" ]; then
     complete -C /usr/bin/terraform terraform
