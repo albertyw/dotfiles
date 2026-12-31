@@ -2,3 +2,6 @@
 
 # Set up together ssh key from secure enclave
 [ -n "$SSH_CONNECTION" ] || { ssh-add -l >/dev/null 2>&1; [ $? = 2 ]; } || ssh-add -L 2>/dev/null | grep -qF "$(cut -d" " -f2 ~/.ssh/id_se_github.pub)" || ssh-add -q -S /usr/lib/ssh-keychain.dylib ~/.ssh/id_se_github
+
+# Stop lefthook's npm postinstall from overwriting the global hooks in core.hooksPath
+export LEFTHOOK=0
