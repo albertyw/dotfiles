@@ -16,13 +16,39 @@ prune="${1:-}"
 current_branch=$(git rev-parse --abbrev-ref HEAD)
 echo -e "${blue}Current branch is '$current_branch'${no_color}"
 
+worktree_for_branch() {
+    git for-each-ref --format='%(worktreepath)' "refs/heads/$1"
+}
+
+delete_branch() {
+    local branch="$1"
+    local force="$2"
+    local worktree
+    worktree=$(worktree_for_branch "$branch")
+    if [[ -n "$worktree" ]]; then
+        echo -e "${red}Branch '$branch' is checked out in worktree '$worktree'. Skipping deletion...${no_color}"
+        return
+    fi
+    if [[ -n "$force" ]]; then
+        git branch -D "$branch"
+    else
+        git branch -d "$branch"
+    fi
+}
+
 branches=$(git for-each-ref --format='%(refname:short)' refs/heads/ | grep -v "^$current_branch$")
 for branch in $branches; do
+    worktree=$(worktree_for_branch "$branch")
+    if [[ -n "$worktree" && ! -d "$worktree" ]]; then
+        echo -e "${red}Worktree '$worktree' for branch '$branch' does not exist. Skipping...${no_color}"
+        continue
+    fi
+
     # Skip branches already fully merged — rebasing them causes duplicate-commit conflicts
     if git merge-base --is-ancestor "$branch" "$current_branch"; then
         if [[ "$prune" == "-p" || "$prune" == "--prune" ]]; then
             echo -e "${red}Branch '$branch' is already merged into '$current_branch'. Deleting branch...${no_color}"
-            git branch -d "$branch"
+            delete_branch "$branch" ""
         else
             echo -e "${blue}Branch '$branch' is already merged into '$current_branch'. Skipping...${no_color}"
         fi
@@ -33,27 +59,35 @@ for branch in $branches; do
     if [[ "$prune" == "-p" || "$prune" == "--prune" ]]; then
         if git diff --quiet "$current_branch" "$branch"; then
             echo -e "${red}Branch '$branch' has no net changes relative to '$current_branch'. Deleting branch...${no_color}"
-            git branch -D "$branch"
+            delete_branch "$branch" "-D"
             continue
         fi
     fi
 
     echo -e "${blue}Rebasing branch '$branch' onto '$current_branch'${no_color}"
-    git checkout "$branch"
-    if ! git rebase "$current_branch"; then
-        echo -e "${red}Rebase of '$branch' onto '$current_branch' failed. Aborting and skipping...${no_color}"
-        git rebase --abort
+    if [[ -n "$worktree" ]]; then
+        if ! (cd "$worktree" && git rebase "$current_branch"); then
+            echo -e "${red}Rebase of '$branch' onto '$current_branch' failed. Aborting and skipping...${no_color}"
+            (cd "$worktree" && git rebase --abort) || true
+            continue
+        fi
+    else
+        git checkout "$branch"
+        if ! git rebase "$current_branch"; then
+            echo -e "${red}Rebase of '$branch' onto '$current_branch' failed. Aborting and skipping...${no_color}"
+            git rebase --abort || true
+            git checkout "$current_branch"
+            continue
+        fi
         git checkout "$current_branch"
-        continue
     fi
-    git checkout "$current_branch"
 
     # Check again after rebase — rebasing onto a new base can cause
     # previously non-empty diffs to become empty.
     if [[ "$prune" == "-p" || "$prune" == "--prune" ]]; then
         if git diff --quiet "$current_branch" "$branch"; then
             echo -e "${red}Branch '$branch' has no net changes relative to '$current_branch'. Deleting branch...${no_color}"
-            git branch -d "$branch"
+            delete_branch "$branch" ""
         fi
     fi
 done
