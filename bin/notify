@@ -9,10 +9,17 @@ source ~/.ssh/other/ntfy.sh
 
 MESSAGE="${1:-"notification"}"
 
+PRIORITY="max"
+TOPIC="general"
+if [[ "$MESSAGE" == [Cc]laude* ]]; then
+    PRIORITY="high"
+    TOPIC="claude"
+fi
+
 curl \
   --header "Title: $MESSAGE" \
-  --header "Priority: high" \
+  --header "Priority: $PRIORITY" \
   --header "Tags: envelope_with_arrow" \
   --user "$NTFY_USERNAME:$NTFY_PASSWORD" \
   --data "$MESSAGE" \
-  "$NTFY_ADDRESS/claude"
+  "$NTFY_ADDRESS/$TOPIC"
